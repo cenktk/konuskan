@@ -308,13 +308,15 @@ function renderUsage() {
   }));
 }
 
-let sttNote = null;
+let sttNote = null, ttsNote = null;
 function handle(ev) {
   switch (ev.type) {
     case "snapshot":
       config = ev.config;
       if (ev.stt_note && ev.stt_note !== sttNote) toast(ev.stt_note); // the error event may have gone out before this page connected
       sttNote = ev.stt_note;
+      if (ev.tts_problem && ev.tts_problem !== ttsNote) toast(ev.tts_problem);
+      ttsNote = ev.tts_problem;
       $("#character").replaceChildren(...ev.characters.map((c) => new Option(c.name, c.id)));
       renderConfig();
       $("#character").value = ev.character.id; // config may name a missing character
@@ -376,7 +378,7 @@ function handle(ev) {
       if (ev.week) usage.week = ev.week;
       renderUsage();
       break;
-    case "error": if (ev.code === "character") savingChar = false; toast(ev.message); flashFace(ev.code === "rate_limit" ? "yorgun" : "uzgun"); break;
+    case "error": if (ev.code === "character") savingChar = false; if (ev.code === "tts") ttsNote = ev.message; toast(ev.message); flashFace(ev.code === "rate_limit" ? "yorgun" : "uzgun"); break;
   }
 }
 

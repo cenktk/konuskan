@@ -21,6 +21,11 @@ FAST = "--fast" in sys.argv
 SENT = "Merhaba, yarın sabah saat dokuzda toplantımız var."
 
 
+if "Yelda" not in subprocess.run(["say", "-v", "?"], capture_output=True, text=True).stdout:
+    sys.exit("selftest needs the macOS Turkish voice Yelda: System Settings > Accessibility > Spoken Content "
+             "> System Voice > Manage Voices > Turkish")
+
+
 def say_wav(text) -> np.ndarray:
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "s.wav"
@@ -178,6 +183,15 @@ for name, url in POCKET_VOICES.items():
         check(f"shipped voice {name} is readable", w.shape[-1] > wsr, f"{w.shape[-1] / wsr:.1f}s at {wsr} Hz")
     except Exception as e:  # noqa: BLE001
         check(f"shipped voice {name} is readable", False, str(e))
+from types import SimpleNamespace  # noqa: E402
+
+from konuskan.server import Engine  # noqa: E402
+
+bad, got = SimpleNamespace(ready=threading.Event(), err=RuntimeError("no model"), fallback=None), []
+bad.ready.set()
+eng = SimpleNamespace(tts=bad, tts_note="pocket", error=lambda code, msg: got.append((code, msg)))
+asyncio.run(Engine.check_tts(eng))
+check("a failed Pocket load is reported", [c for c, _ in got] == ["tts"] and "no model" in eng.tts_problem, str(got))
 real_ref = Path.home() / "Library/Application Support/Konuskan/voice/ref.wav"
 if real_ref.exists():
     (Path(os.environ["KONUSKAN_HOME"]) / "voice").mkdir(exist_ok=True)

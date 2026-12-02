@@ -101,6 +101,7 @@ class Engine:
                            on_note=self.on_note)
         self.stt = None
         self.tts, self.tts_note = make_tts(store.config["tts"], store.config["tts_voice"])
+        self.tts_problem = None
         self.player = Player()
         self.vad = self.endp = self.mic = None
         self.listening = True
@@ -144,6 +145,26 @@ class Engine:
         self.errors_sent.add(code)
         self.emit({"type": "error", "code": code, "message": message})
 
+    async def check_tts(self):
+        """Tell the user when there is no voice, or when the Pocket model failed to load: it loads in a
+        thread and every sentence then falls back to `say`, which nobody saw. The message also stays in
+        `tts_problem` for a page that connects later."""
+        tts, self.tts_problem = self.tts, None
+        if tts is None:
+            if self.store.config["tts"] == "none":  # the user's own choice is not a problem
+                return
+            self.tts_problem = f"Ses çıkışı kullanılamıyor, yalnız yazı gösterilecek ({self.tts_note})."
+        elif hasattr(tts, "ready"):
+            while not tts.ready.is_set():
+                await asyncio.sleep(0.5)
+            if tts is not self.tts or not tts.err:
+                return
+            self.tts_problem = (f"Pocket TTS yüklenemedi, "
+                                f"{'yedek ses kullanılıyor' if tts.fallback else 'ses çıkışı yok'} ({tts.err}).")
+        else:
+            return
+        self.error("tts", self.tts_problem)
+
     def on_note(self, kind: str, text: str):
         self.store.add_note(self.brain.session_id, kind, text)
         self.emit({"type": "note", "kind": kind, "text": text})
@@ -159,7 +180,7 @@ class Engine:
                 "facts": [f["text"] for f in self.store.facts(char["id"])], "turns": self.store.recent_turns(30),
                 "notes": self.store.notes(self.store.last_session(char["id"])), "meeting": self.meeting,
                 "last_meetings": self.store.last_meetings(), "recent_work": self.store.recent_work(),
-                "tts": self.tts.name if self.tts else None, "tts_note": self.tts_note,
+                "tts": self.tts.name if self.tts else None, "tts_note": self.tts_note, "tts_problem": self.tts_problem,
                 "stt_note": self.stt.note if self.stt else None,
                 "listening": self.listening, "data_dir": str(self.store.root),
                 "usage": {"today": self.store.usage_today(), "rates": self.store.rates(),
@@ -171,8 +192,7 @@ class Engine:
         if not find_cli():
             self.error("claude_cli", "Claude Code CLI bulunamadı; uygulamanın içindeki sürüm kullanılacak. "
                        "Sorun olursa Claude Code'u kurup giriş yapın: https://claude.com/claude-code")
-        if not self.tts:
-            self.error("tts", f"Ses çıkışı kullanılamıyor, yalnız yazı gösterilecek ({self.tts_note}).")
+        asyncio.create_task(self.check_tts())
         self.set_state("loading", "Ses tanıma modeli hazırlanıyor (ilk açılışta indirilir)")
         try:
             from .stt import STT
@@ -689,6 +709,7 @@ class Engine:
                 self.store.set(msg["key"], msg["value"])
                 if msg["key"] in ("tts", "tts_voice"):
                     self.tts, self.tts_note = make_tts(self.store.config["tts"], self.store.config["tts_voice"])
+                    asyncio.create_task(self.check_tts())
                 if msg["key"] == "silence_ms" and self.endp:
                     self.endp = Endpointer(silence_ms=int(msg["value"]))
                 if msg["key"] in ("model", "load_user_settings"):
