@@ -192,6 +192,21 @@ bad.ready.set()
 eng = SimpleNamespace(tts=bad, tts_note="pocket", error=lambda code, msg: got.append((code, msg)))
 asyncio.run(Engine.check_tts(eng))
 check("a failed Pocket load is reported", [c for c, _ in got] == ["tts"] and "no model" in eng.tts_problem, str(got))
+
+async def _stuck_ptt():
+    q = asyncio.Queue()
+    q.put_nowait(np.zeros(CHUNK, np.float32))
+    fake = SimpleNamespace(mic=SimpleNamespace(queue=q, looks_blocked=False), ptt_down=True, ptt_buf=[1],
+                           ptt_since=time.monotonic() - 61, listening=False, after_speech=lambda: None)
+    try:
+        await asyncio.wait_for(Engine.listen_loop(fake), 0.2)
+    except asyncio.TimeoutError:
+        pass
+    return fake
+
+
+_f = asyncio.run(_stuck_ptt())
+check("a push-to-talk press with no release is dropped after 60 s", not _f.ptt_down and _f.ptt_buf == [])
 real_ref = Path.home() / "Library/Application Support/Konuskan/voice/ref.wav"
 if real_ref.exists():
     (Path(os.environ["KONUSKAN_HOME"]) / "voice").mkdir(exist_ok=True)

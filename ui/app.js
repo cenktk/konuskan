@@ -421,11 +421,13 @@ const pttUp = () => { if ($("#ptt").classList.contains("down")) { $("#ptt").clas
 $("#ptt").addEventListener("pointerdown", pttDown);
 $("#ptt").addEventListener("pointerup", pttUp);
 $("#ptt").addEventListener("pointerleave", pttUp);
+$("#ptt").addEventListener("pointercancel", pttUp);
+window.addEventListener("blur", pttUp); // Space held while the window loses focus: the keyup never comes
 const typing = () => ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
 document.addEventListener("keydown", (e) => {
   if (e.code === "Space" && !typing() && !e.repeat) { e.preventDefault(); pttDown(); }
   if (e.code === "Escape") { if (!$("#settings").hidden) showSettings(false); else interrupt(); }
 });
-document.addEventListener("keyup", (e) => { if (e.code === "Space" && !typing()) pttUp(); });
+document.addEventListener("keyup", (e) => { if (e.code === "Space") pttUp(); }); // also when focus moved into a field meanwhile
 
 connect();

@@ -249,6 +249,10 @@ class Engine:
             if self.mic.looks_blocked:
                 self.error("mic_permission", "Mikrofon sessiz geliyor. Sistem Ayarları > Gizlilik ve Güvenlik > "
                            "Mikrofon bölümünden bu uygulamaya izin verin.", once=True)
+            if self.ptt_down and time.monotonic() - self.ptt_since > 60:
+                # a release that never arrived (page closed, lost key-up) kept every chunk here: hands-free went deaf
+                self.ptt_down, self.ptt_buf = False, []
+                self.after_speech()
             if self.ptt_down:
                 self.ptt_buf.append(chunk)
                 continue
