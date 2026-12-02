@@ -1,5 +1,7 @@
 # Konuşkan
 
+**English** · [Türkçe](README.tr.md)
+
 Voice-first desktop work companion. You talk, it answers out loud, and the work is done by your own Claude Code.
 Speech recognition, voice activity detection, speech synthesis and memory run locally.
 
@@ -224,7 +226,7 @@ Environment variables: `KONUSKAN_HOME` (data directory), `KONUSKAN_MODELS` (wher
 - **A toast says the mic is silent ("Mikrofon sessiz geliyor").** macOS blocks the microphone. Allow it in System Settings > Privacy & Security > Microphone for the app that started the engine (your terminal, or Konuskan.app). A debug `.app` may need this again after a rebuild.
 - **Claude errors, or no reply to typed text.** Run `claude auth status`; it must print `"loggedIn": true`. If not, run `claude` and sign in.
 - **It does not hear you while it is talking.** On speakers the mic is off while the app speaks. Press **Esc** (**Sözünü kes**) first, or use headphones and turn on **Kulaklık kipi**.
-- **The voice is the plain macOS voice.** Pocket TTS failed and the engine fell back to `say`. The Pocket model and voice are fetched on first use and need the network; restart the engine to try again. The engine does not show the Pocket error in the UI.
+- **The voice is the plain macOS voice.** Pocket TTS failed and the engine fell back to `say`. The Pocket model and voice are fetched on first use and need the network; restart the engine to try again. A toast ("Pocket TTS yüklenemedi ...") says so when the model failed to load.
 - **A new `pocket_voice` or `ref.wav` has no effect.** Restart the engine.
 - **The approval card disappears.** A card of the conversation is denied after 60 seconds (`permission_timeout_s`).
 - **The self-check prints FAIL.** Use a fresh `KONUSKAN_HOME` folder, and check that the Yelda voice is installed: `say -v '?' | grep Yelda`.
