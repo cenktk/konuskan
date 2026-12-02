@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konuşkan kurulum</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f7f7f5; --fg: #1d1d1f; --mute: #6e6e73; --ok: #2f8f46; --bad: #c0392b; --card: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1c1c1e; --fg: #f2f2f7; --mute: #a1a1a6; --card: #2c2c2e; } }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--fg); font: 14px/1.45 -apple-system, system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 14px; }
+  ul { list-style: none; padding: 0; margin: 0 0 14px; }
+  li { padding: 6px 0; display: flex; gap: 8px; }
+  li .mark { width: 1.2em; text-align: center; }
+  li.ok .mark { color: var(--ok); } li.bad .mark { color: var(--bad); }
+  #msg { background: var(--card); border-radius: 8px; padding: 10px 12px; min-height: 1.4em; }
+  #msg code { font-size: 13px; }
+  #log { color: var(--mute); font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; max-height: 7.5em; overflow: hidden; margin: 10px 0; }
+  button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--mute); background: var(--card); color: var(--fg); cursor: pointer; }
+  button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+  #actions { display: flex; gap: 8px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>Konuşkan hazırlanıyor</h1>
+<ul aria-live="polite">
+  <li id="c-claude"><span class="mark">·</span><span>Claude Code kurulu ve giriş yapılmış</span></li>
+  <li id="c-uv"><span class="mark">·</span><span>uv (Python paket aracı)</span></li>
+  <li id="c-engine"><span class="mark">·</span><span>Konuşkan motoru</span></li>
+</ul>
+<div id="msg" role="status">Kontrol ediliyor…</div>
+<div id="log" aria-hidden="true"></div>
+<div id="actions"></div>
+<script src="setup.js"></script>
+</body>
+</html>

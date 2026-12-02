@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konuşkan</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="status"><strong id="name">Konuşkan</strong></div>
+  <div id="meeting" hidden>
+    <span id="m-who"></span>
+    <span id="m-title"></span>
+    <span id="m-time" class="muted"></span>
+    <button id="endBtn" type="button" title="Toplantıyı kaydeder; sonraki konuşma yeni bir Claude oturumuyla başlar">Bitir</button>
+  </div>
+  <div class="controls">
+    <select id="character" data-key="character" aria-label="Karakter" title="Karakter"></select>
+    <button id="homeBtn" type="button" aria-pressed="false" title="Karakter kartları">Karakterler</button>
+    <button id="focusBtn" type="button" aria-pressed="false" title="Çalışma panelini gizler">Odak</button>
+    <button id="compactBtn" type="button" aria-pressed="false" title="Yalnız yüz, altyazı ve kontroller">Küçült</button>
+    <button id="settingsBtn" class="icon" type="button" aria-expanded="false" aria-controls="settings" aria-label="Ayarlar" title="Ayarlar">⚙</button>
+  </div>
+</header>
+
+<section id="settings" hidden>
+  <label>Dinleme
+    <select data-key="listen_mode"><option value="always">Sürekli dinle ("Hey Konuşkan")</option><option value="ptt">Bas-konuş</option></select>
+  </label>
+  <label><input type="checkbox" data-key="wake_word"> Uyandırma sözcüğü ("Hey Konuşkan" ya da "Hey" + karakter adı) şart</label>
+  <label><input type="checkbox" data-key="headphones"> Kulaklık kipi (konuşurken araya girme)</label>
+  <label>Dil
+    <select data-key="language"><option value="tr">Türkçe</option><option value="en">English</option><option value="auto">Otomatik</option></select>
+  </label>
+  <label>Ses tanıma modeli
+    <select data-key="stt_model"><option value="small">small (hızlı)</option><option value="medium">medium</option><option value="large-v3-turbo">large-v3-turbo (daha doğru)</option><option value="balbal-v2-manas">balbal-v2-manas (Türkçe, en doğru, ~1,1 GB)</option><option value="balbal-v2">balbal-v2 (yalnız Türkçe, hızlı, ~590 MB)</option></select>
+    <small>Değişiklik yeniden başlatınca geçerli olur. balbal: <a href="https://github.com/erayyap/balbal" target="_blank" rel="noopener">Powered by balbal</a>, Eray Yapağcı, balbal Community License 1.1.</small>
+  </label>
+  <label>Claude modeli
+    <select data-key="model"><option value="claude-sonnet-5-5">Sonnet 5.5 (varsayılan)</option><option value="haiku">Haiku (hızlı)</option><option value="opus">Opus</option></select>
+  </label>
+  <label>Konuşma sonu bekleme (ms) <input type="number" min="300" max="3000" step="100" data-key="silence_ms"></label>
+  <label><input type="checkbox" data-key="load_user_settings"> Claude Code ayarlarımı, CLAUDE.md ve MCP sunucularımı yükle</label>
+  <p class="muted" id="paths"></p>
+  <h3>Hatırladıkları</h3>
+  <ul id="facts"></ul>
+  <div><button id="settingsClose" type="button">Kapat</button></div>
+</section>
+
+<div id="body">
+  <section id="home" aria-label="Karakterler">
+    <div id="cards"></div>
+    <button id="newChar" type="button">Yeni karakter</button>
+    <form id="charForm" hidden autocomplete="off">
+      <h3 id="charForm-title">Yeni karakter</h3>
+      <input type="hidden" name="id">
+      <label>Ad <input name="name" required maxlength="40"></label>
+      <label>Karakter tarifi <textarea name="prompt" rows="4" maxlength="4000" placeholder="Nasıl konuşsun, neye odaklansın?"></textarea></label>
+      <label>Ses
+        <select name="voice"><option value="">Varsayılan</option><option>anna</option><option>eve</option><option>fantine</option><option>charles</option></select>
+      </label>
+      <label>Çalışma klasörü <input name="workspace" placeholder="/Users/ad/Projeler/iş (boş: ortak klasör)"></label>
+      <small class="muted">Var olan bir klasörün tam yolu. Ev klasörünüz ya da üstü olamaz. Bu klasördeki dosyaları Claude sormadan okur.</small>
+      <div><button type="submit">Kaydet</button> <button type="button" id="charCancel">Vazgeç</button></div>
+    </form>
+  </section>
+  <main id="stage">
+    <div id="face" class="face" data-expr="uykulu" aria-hidden="true"><span class="eyes"><span class="eye"></span><span class="eye"></span></span></div>
+    <span id="state" role="status" aria-live="polite">Bağlanıyor…</span>
+    <p id="heard" class="muted" hidden><span aria-hidden="true">🎤</span> <span id="heard-text"></span></p>
+    <p id="caption" aria-live="polite"></p>
+    <details id="drawer">
+      <summary>Döküm (<span id="log-count">0</span>)</summary>
+      <div id="log"></div>
+    </details>
+  </main>
+  <aside id="work" hidden aria-label="Çalışma adımları">
+    <h2>Çalışma <span id="work-count" class="muted"></span></h2>
+    <ol id="steps"></ol>
+  </aside>
+  <aside id="notes" hidden aria-label="Notlar">
+    <h2>Karar</h2><ul id="notes-decision"></ul>
+    <h2>Yapılacak</h2><ul id="notes-todo"></ul>
+    <h2>Hafızaya</h2><ul id="notes-memory"></ul>
+  </aside>
+  <aside id="preview" hidden aria-label="Dosya önizleme">
+    <div class="bar"><strong id="preview-path"></strong><button id="preview-close" type="button" title="Önizlemeyi kapat">Kapat</button></div>
+    <div id="tabs" role="tablist" aria-label="Açılan dosyalar"></div>
+    <div id="preview-body"></div>
+  </aside>
+</div>
+<div id="perms"></div>
+<details id="inbox" hidden>
+  <summary>Görevler <span id="inbox-count"></span></summary>
+  <ul id="tasks"></ul>
+</details>
+<div id="toasts" role="alert"></div>
+
+<form id="say" autocomplete="off">
+  <div class="group">
+    <button id="listen" type="button" aria-pressed="false" title="Mikrofonu kapat/aç">Sustur</button>
+    <button id="ptt" type="button" title="Basılı tutup konuşun (Boşluk tuşu)">Bas-konuş</button>
+    <button id="stop" type="button" title="Cevabı keser, dinlemeye devam eder (Esc)">Sözünü kes</button>
+    <button id="screenBtn" type="button" aria-pressed="false"
+            title="Açıkken Claude, sorduğunuzda ana ekranın bir karesine bakar; kare diske yazılmaz">Ekran paylaş</button>
+  </div>
+  <input id="text" type="text" placeholder="Yazarak da konuşabilirsiniz…" aria-label="Mesaj">
+  <button type="submit">Gönder</button>
+  <button type="button" id="taskBtn" title="Arka planda çalışır, sonucu Görevler'e düşer">Görev olarak ver</button>
+  <span id="ring" role="img" aria-label="5 saatlik pencere: bilinmiyor" title="5 saatlik kullanım penceresi"><span>–</span></span>
+</form>
+<details id="usage" aria-label="Kullanım">
+  <summary id="usage-today" class="muted"></summary>
+  <div class="cards">
+    <div><strong id="u-new">–</strong><span>bugün yeni token</span></div>
+    <div><strong id="u-cache">–</strong><span>bugün önbellekten okunan</span></div>
+    <div><strong id="u-session">–</strong><span>bu toplantı yeni token</span></div>
+    <div><strong id="u-share">–</strong><span>girişte önbellek payı</span></div>
+  </div>
+  <ul id="usage-rates"></ul>
+  <h3>Son 7 gün (yeni token)</h3>
+  <ol id="u-week"></ol>
+  <h3>Karakterlere göre (7 gün)</h3>
+  <ul id="u-chars"></ul>
+</details>
+<script src="face.js"></script>
+<script src="preview.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

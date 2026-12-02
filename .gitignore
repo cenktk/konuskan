@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+shell/target/
+shell/gen/
+.DS_Store
+# owner-private, never commit
+ses/
+HANDOFF.md
+research/

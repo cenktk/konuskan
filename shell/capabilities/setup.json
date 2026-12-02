@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "setup",
+  "description": "Setup wizard window only. The engine page (main window) gets no IPC.",
+  "windows": ["setup"],
+  "permissions": ["core:default", "allow-status", "allow-install-uv", "allow-sync-engine", "allow-start-engine"]
+}
